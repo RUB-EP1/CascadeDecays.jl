@@ -81,6 +81,11 @@ export reference_topology, couplings
 export unpolarized_intensity
 include("cascade_decay.jl")
 
+# factorized evaluation for repeated calls on the same events. Internal for now:
+# lower, precompute, prepare, intensity, intensities!, lowered_amplitude, Workspace
+# depends_on_parameters, lineshape_group, evaluate_group
+include("lowering.jl")
+
 # LS coupling
 export possible_vertex_ls, minimal_vertex_coupling
 export possible_vertex_couplings, minimal_vertex_couplings
