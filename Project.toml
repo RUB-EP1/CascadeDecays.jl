@@ -1,7 +1,7 @@
 name = "CascadeDecays"
 uuid = "fffe189e-c188-4e56-b22b-870ae3b23d6b"
 authors = ["Mikhail Mikhasenko"]
-version = "0.5.0"
+version = "0.5.1"
 
 [deps]
 FourVectors = "b122eb78-8380-428a-b8c8-584a022ae8b6"
@@ -14,7 +14,7 @@ Tullio = "bc48ee85-29a4-5162-ae0b-a64e1601d4bc"
 [compat]
 FourVectors = "0.3.4"
 HadronicLineshapes = "0.5"
-InstructionalDecayTrees = "0.4.1"
+InstructionalDecayTrees = "0.4.2"
 PartialWaveFunctions = "0.2"
 StaticArrays = "1"
 ThreeBodyDecays = "0.16"
