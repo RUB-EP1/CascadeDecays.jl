@@ -8,12 +8,12 @@ ThreeBodyDecays = "e6563dab-9ca1-5843-bde3-2ccf38d63843"
 
 [sources]
 CascadeDecays = {path = ".."}
-RamboOnDiet = {url = "https://github.com/mmikhasenko/RamboOnDiet.jl"}
+RamboOnDiet = {rev = "v0.5.0", url = "https://github.com/mmikhasenko/RamboOnDiet.jl"}
 
 [compat]
 BenchmarkTools = "1"
 FourVectors = "0.3.4"
 HadronicLineshapes = "0.5"
-RamboOnDiet = "0.1.1"
+RamboOnDiet = "0.5"
 ThreeBodyDecays = "0.16"
 julia = "1.11"
