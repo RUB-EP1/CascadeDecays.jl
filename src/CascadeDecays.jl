@@ -81,6 +81,10 @@ export reference_topology, couplings
 export unpolarized_intensity
 include("cascade_decay.jl")
 
+# cascade as rows of a table
+export resonance_rows, chain_rows
+include("tables.jl")
+
 # LS coupling
 export possible_vertex_ls, minimal_vertex_coupling
 export possible_vertex_couplings, minimal_vertex_couplings

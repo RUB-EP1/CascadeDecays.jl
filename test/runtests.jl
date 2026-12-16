@@ -447,6 +447,78 @@ end
     )
 end
 
+@testset "CascadeDecay as table rows" begin
+    # 0 → 1 2 3 with spins 1/2, 0, 1 and a spin-1/2 parent
+    reference = DecayTopology(((1, 2), 3))
+    spins = SystemSpins(1, 0, 2; two_h0 = 1)
+    resonance = Propagator(3, BreitWigner(1.52, 0.016))
+    chain_12 = DecayChain(
+        reference,
+        spins;
+        propagators = ((1, 2) => resonance,),
+        vertices = (
+            ((1, 2), 3) => Vertex(RecouplingLS((0, 1)), BlattWeisskopf{0}(1.5)),
+            (1, 2) => Vertex(RecouplingLS((4, 1)), BlattWeisskopf{2}(1.5)),
+        ),
+    )
+    # child order differs from the numerical one
+    chain_31 = DecayChain(
+        DecayTopology(((3, 1), 2)),
+        spins;
+        propagators = ((3, 1) => Propagator(1, ConstantLineshape(2.0)),),
+        vertices = (
+            ((3, 1), 2) => Vertex(RecouplingLS((0, 1))),
+            (3, 1) => Vertex(NoRecoupling(2, 1)),
+        ),
+    )
+    cascade = CascadeDecay(
+        (chain_12, chain_31), reference;
+        couplings = (2.0, 3.0im), names = ("Λ(1520)_L0L2", "constant"),
+    )
+
+    row = only(resonance_rows(cascade))
+    @test row.chain == "Λ(1520)_L0L2"
+    @test row.node == (1, 2)
+    @test row.system == "(1,2)"
+    @test row.j == 3 // 2
+    @test row.production == (0, 1 // 2)
+    @test row.decay == (2, 1 // 2)
+    @test row.lineshape == resonance.lineshape
+    @test row.production_ff == BlattWeisskopf{0}(1.5)
+    @test row.decay_ff == BlattWeisskopf{2}(1.5)
+    @test row.coupling == 2.0
+    @test only(resonance_rows(cascade; labels = ("p", "K", "γ"))).system == "(p,K)"
+
+    all_lines = resonance_rows(cascade; constant_lines = true)
+    @test getproperty.(all_lines, :node) == [(1, 2), (3, 1)]
+    @test getproperty.(all_lines, :system) == ["(1,2)", "(3,1)"]
+    @test last(all_lines).decay == NoRecoupling(2, 1)
+
+    rows = chain_rows(cascade)
+    @test getproperty.(rows, :topology) == [((1, 2), 3), ((3, 1), 2)]
+    rebuilt = CascadeDecay(rows, reference, spins)
+    @test rebuilt.names == cascade.names
+    @test rebuilt.couplings == cascade.couplings
+    @test resonance_rows(rebuilt; constant_lines = true) == all_lines
+
+    masses = ThreeBodyMasses(0.938, 0.494, 0.1; m0 = 2.3)
+    objs = Tuple(
+        _fourvector_from_tuple(p)
+            for p in aligned_four_vectors(x2σs([0.45, 0.35], masses; k = 3), masses; k = 3)
+    )
+    task = KinematicTask(
+        Tuple(chain.topology for chain in cascade.chains);
+        reference_topology = reference, wigner_finals = (1, 3),
+    )
+    point = KinematicPoint(task, objs)
+    @test amplitude(rebuilt, point) == amplitude(cascade, point)
+
+    # an edited table gives a different model
+    edited = [merge(rows[1], (; coupling = 4.0))]
+    @test amplitude(CascadeDecay(edited, reference, spins), point) ≈
+        2 * amplitude(cascade["Λ(1520)_L0L2"], point)
+end
+
 @testset "Bracket-addressed DecayChain constructor" begin
     topology = DecayTopology((((1, 2), 3), 4))
     system = SystemSpins(0, 0, 0, 0; two_h0 = 2)
