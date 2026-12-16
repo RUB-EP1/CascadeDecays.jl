@@ -38,13 +38,15 @@ For one cascade chain, `CascadeDecays.jl` evaluates the schematic amplitude
 
 ```math
 \mathcal A_{\lambda_\mathrm{ext}}(x) =
-\sqrt{\prod_R(2J_R+1)}
-\prod_R P_R(\sigma_R;\theta_R)
+\prod_R n_{J_R} P_R(\sigma_R;\theta_R)
 \sum_{\lambda_\mathrm{int}}
 \prod_v
 D^{J_0*}_{\lambda_0,\lambda_1-\lambda_2}(\phi_v,\theta_v,0)
 H^v_{\lambda_1\lambda_2}(x).
 ```
+
+The factor ``n_{J_R}=\sqrt{2J_R+1}`` is introduced to make the angular functions
+orthonormal with respect to ``\mathrm{d}\phi\,\mathrm{d}\cos\theta/4\pi``.
 
 The objects in this expression have deliberately separate interfaces:
 
