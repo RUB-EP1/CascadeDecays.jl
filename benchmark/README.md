@@ -44,3 +44,22 @@ julia --project=benchmark benchmark/heterogeneous_chains.jl
 The total includes the HadronicLineshapes lineshape calls. They are
 type-stable and allocation-free since HadronicLineshapes 0.5 (`BreitWigner`
 went from ~1 μs to ~130 ns per call).
+
+## Lowered evaluation
+
+The second part of the script times the same model through [`lower`](../src/lowering.jl),
+described under "Repeated evaluation on the same events" in the documentation.
+It prints the largest difference to `unpolarized_intensity`, the time per event
+on one thread, and the cache size. One run on an Apple silicon laptop that was
+also busy with other work, Julia 1.11.5, 1000 events:
+
+| | 8 chains | 10 chains |
+|---|---:|---:|
+| existing path | 30.9 μs, 25.7 kB allocated | 40.7 μs, 35.3 kB allocated |
+| lowered, Float64 cache | 1.55 μs, no allocations | 1.71 μs, no allocations |
+| of which lineshape calls | 1.12 μs | 1.14 μs |
+| `precompute`, once per sample | 133 μs | 127 μs |
+| cache size, Float64 / Float32 | 1160 / 640 bytes | 1352 / 736 bytes |
+
+All numbers are per event. `prepare` takes 70–80 μs per parameter point.
+`precompute` spends nearly all of its time building the `KinematicPoint`.

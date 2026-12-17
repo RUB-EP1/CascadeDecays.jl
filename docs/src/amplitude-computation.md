@@ -169,6 +169,39 @@ routed_vertex_amplitude(chain, x, two_λs, vertex_ind)
 
 This is the same local rotation × `H` logic without the chain product or propagators.
 
+## [Repeated evaluation on the same events](@id lowered_evaluation)
+
+A fit evaluates the model on the same events many times with different parameters.
+[`lower`](@ref) extracts the structure of a [`CascadeDecay`](@ref), so that
+everything depending only on the events is computed once:
+
+```julia
+using CascadeDecays
+using CascadeDecays: precompute, prepare, intensities!
+
+spec = lower(model, task)                      # structure, once per model
+cache = precompute(spec, events)               # event-only part, once per sample
+out = zeros(length(cache))
+for θ in parameter_points
+    coeffs = prepare(spec, build_model(θ))     # parameter-only part
+    intensities!(out, spec, coeffs, cache)     # threaded loop over events
+end
+```
+
+`build_model` is your function that returns the `CascadeDecay` at given parameters.
+The result equals `unpolarized_intensity(model, point)` up to rounding.
+`amplitude(spec, coeffs, cache, i)` returns the helicity amplitude of event `i`.
+
+- Lineshapes that are equal in `model` are evaluated once. If two resonances only
+  start with equal parameters, tell them apart with the `sharing` or
+  `lineshape_labels` keyword of `lower`. `prepare` throws if merged ones differ.
+- Form factors are cached with the events. For a floated radius, define
+  [`depends_on_parameters`](@ref) for the form-factor type.
+- Components of a coupled-channel shape can share one solve through
+  [`lineshape_group`](@ref) and [`evaluate_group`](@ref).
+
+Only `lower` is exported. The companion functions may still change.
+
 ## Related API
 
 | Symbol | Role |
@@ -178,6 +211,7 @@ This is the same local rotation × `H` logic without the chain product or propag
 | [`external_helicity_amplitude`](@ref) | Sum internal propagator helicities |
 | `routed_propagator_product` | Product of lineshape values on internal lines |
 | `routed_vertex_amplitude` | Single-vertex amplitude with routing |
+| [`lower`](@ref) | Factorized form for repeated evaluation on the same events |
 | [`minimal_ls_decay_chain`](@ref) | Build a chain with LS recoupling on `h` |
 
 ## Further reading

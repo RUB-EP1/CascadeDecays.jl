@@ -820,3 +820,5 @@ end
     @test isempty(resonance_couplings[2].second)
     @test_throws ArgumentError minimal_ls_decay_chain(topology, weak_system, spin_only_resonance)
 end
+
+include("lowering.jl")

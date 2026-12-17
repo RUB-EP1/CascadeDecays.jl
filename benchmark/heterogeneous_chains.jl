@@ -75,3 +75,56 @@ println(
 )
 trial = @benchmark sum(p -> unpolarized_intensity($model, p), $points)
 println(length(points), " points: ", round(median(trial).time / 1.0e6; digits = 2), " ms")
+
+# Lowered evaluation of the same model. Setup runs once per sample, `prepare`
+# once per parameter point, and the event loop once per event and parameter point.
+using CascadeDecays: precompute, prepare, intensities!, Workspace
+
+# Trials of the two evaluators for `model` on `events` (tuples of four-vectors).
+function benchmark_lowered(label, model, events)
+    points = [KinematicPoint(task, objs) for objs in events]
+    spec = lower(model, task)
+    coeffs = prepare(spec, model)
+    cache = precompute(spec, events; ntasks = 1)
+    work = [Workspace(spec)]
+    out = zeros(length(cache))
+    reference = unpolarized_intensity.(Ref(model), points)
+    mismatch = maximum(abs, intensities!(out, spec, coeffs, cache, work) ./ reference .- 1)
+
+    per_event(trial) = round(median(trial).time / length(events); digits = 1)
+    bytes(cache) = sum(sizeof, (cache.masses2, cache.form_factors, cache.wigner)) ÷ length(cache)
+    compact = precompute(spec, events; T = Float32, ntasks = 1)
+    reference_trial = @benchmark sum(p -> unpolarized_intensity($model, p), $points)
+    lowered_trial = @benchmark intensities!($out, $spec, $coeffs, $cache, $work)
+    compact_trial = @benchmark intensities!($out, $spec, $coeffs, $compact, $work)
+    lineshapes = @benchmark foreach(
+        i -> CascadeDecays._evaluate_blocks!($(work[1].factors), $(coeffs.blocks), view($(cache.masses2), :, i)),
+        1:length($cache),
+    )
+    setup = @benchmark precompute($spec, $events; ntasks = 1)
+    once = @benchmark prepare($spec, $model)
+
+    println("\n", label, ": ", spec)
+    println("  largest relative difference   ", mismatch)
+    println("  existing path                 ", per_event(reference_trial), " ns/event, ", reference_trial.memory ÷ length(events), " bytes allocated/event")
+    println("  lowered, Float64 cache        ", per_event(lowered_trial), " ns/event, ", lowered_trial.memory, " bytes allocated in total")
+    println("  lowered, Float32 cache        ", per_event(compact_trial), " ns/event, ", compact_trial.memory, " bytes allocated in total")
+    println("  of which lineshapes           ", per_event(lineshapes), " ns/event")
+    println("  precompute, one task          ", per_event(setup), " ns/event")
+    println("  prepare                       ", round(median(once).time / 1.0e3; digits = 1), " μs")
+    println("  cache size                    ", bytes(cache), " bytes/event in Float64, ", bytes(compact), " in Float32")
+    return nothing
+end
+
+events = [Tuple(rand(rng, generator).momenta) for _ in 1:1000]
+benchmark_lowered("8 chains", model, events)
+
+# Every LS combination of one resonance pair: these chains share their lineshapes.
+extra_propagators = (
+    (1, 4) => Propagator(jp"3/2-", bw(1.5195, 0.0156, mp, mK, 2)),
+    (2, 3) => Propagator(jp"3/2+", bw(1.6, 0.15, mp, mK, 0)),
+)
+extra = Tuple(all_ls_decay_chains(t_L1, quantum, extra_propagators))
+all_chains = (chains..., extra...)
+extended = CascadeDecay(all_chains, t_KK; couplings = ntuple(i -> complex(1.0 / i, 0.3), length(all_chains)))
+benchmark_lowered("$(length(all_chains)) chains", extended, events)
