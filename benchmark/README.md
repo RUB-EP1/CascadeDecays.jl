@@ -47,21 +47,8 @@ went from ~1 μs to ~130 ns per call).
 
 ## Lowered evaluation
 
-The second part of the script times the same model through the factorized
-evaluator in `src/lowering.jl` (internal, not exported):
-
-```julia
-using CascadeDecays: lower, precompute, prepare, intensities!
-
-spec = lower(model, task)                 # structure, once per model
-cache = precompute(spec, events)          # event-only part, once per sample
-out = zeros(length(cache))
-for θ in parameter_points
-    coeffs = prepare(spec, build_model(θ))     # parameter-only part
-    intensities!(out, spec, coeffs, cache)     # threaded loop over events
-end
-```
-
+The second part of the script times the same model through [`lower`](../src/lowering.jl),
+described under "Repeated evaluation on the same events" in the documentation.
 It prints the largest difference to `unpolarized_intensity`, the time per event
 on one thread, and the cache size. One run on an Apple silicon laptop that was
 also busy with other work, Julia 1.11.5, 1000 events:

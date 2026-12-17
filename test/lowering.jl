@@ -1,5 +1,4 @@
-import CascadeDecays: lower, precompute, prepare, intensity, intensities!, lowered_amplitude,
-    Workspace, depends_on_parameters, lineshape_group, evaluate_group
+import CascadeDecays: precompute, prepare, intensities!, Workspace, evaluate_group
 using ThreeBodyDecays: ParityRecoupling, NoFormFactor
 
 # ---------- payloads for the extension points ----------
@@ -132,7 +131,7 @@ function _lowering_mismatch(cascade, task, events; spec = lower(cascade, task), 
     reference = [unpolarized_intensity(cascade, point) for point in points]
     amplitudes = maximum(eachindex(points)) do i
         A = amplitude(cascade, points[i])
-        B = lowered_amplitude(spec, coeffs, cache, i)
+        B = amplitude(spec, coeffs, cache, i)
         size(A) == size(B) || return Inf
         maximum(abs, A .- B) / sqrt(reference[i])
     end
@@ -180,7 +179,7 @@ end
     cache = precompute(spec, events) # from four-vectors
     points = [KinematicPoint(task, objs) for objs in events]
     matches(model) = all(
-        isapprox(intensity(spec, prepare(spec, model), cache, i), unpolarized_intensity(model, points[i]); rtol = 1.0e-12)
+        isapprox(unpolarized_intensity(spec, prepare(spec, model), cache, i), unpolarized_intensity(model, points[i]); rtol = 1.0e-12)
             for i in eachindex(points)
     )
     # B -> iB for the second half of the chains changes the interference only
@@ -280,7 +279,7 @@ end
     cache = precompute(spec, events)
     coeffs = prepare(spec, cascade)
     SOLVES[] = 0
-    intensity(spec, coeffs, cache, 1)
+    unpolarized_intensity(spec, coeffs, cache, 1)
     @test SOLVES[] == 2
     @test all(<(1.0e-12), _lowering_mismatch(cascade, task, events; spec))
     @test all(<(1.0e-12), _lowering_mismatch(first(model(1.7)), task, events; spec))
@@ -326,10 +325,10 @@ end
     @test_throws ArgumentError lower(cascade, KinematicTask((chain.topology,)))
     @test_throws ArgumentError prepare(spec, cascade[1])
     @test_throws ArgumentError prepare(spec, cascade[[2, 1]])
-    @test_throws BoundsError intensity(spec, coeffs, cache, 0)
-    @test_throws BoundsError intensity(spec, coeffs, cache, length(events) + 1)
+    @test_throws BoundsError unpolarized_intensity(spec, coeffs, cache, 0)
+    @test_throws BoundsError unpolarized_intensity(spec, coeffs, cache, length(events) + 1)
     @test_throws DimensionMismatch intensities!(zeros(2), spec, coeffs, cache)
-    @test_throws ArgumentError intensity(lower(cascade, task), coeffs, cache, 1)
+    @test_throws ArgumentError unpolarized_intensity(lower(cascade, task), coeffs, cache, 1)
     unaligned = KinematicTask(task.topologies; task.reference_topology)
     @test_throws ArgumentError precompute(spec, [KinematicPoint(unaligned, events[1])])
     @test isempty(intensities!(Float64[], spec, coeffs, precompute(spec, events[1:0])))

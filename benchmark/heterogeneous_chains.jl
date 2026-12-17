@@ -78,7 +78,7 @@ println(length(points), " points: ", round(median(trial).time / 1.0e6; digits = 
 
 # Lowered evaluation of the same model. Setup runs once per sample, `prepare`
 # once per parameter point, and the event loop once per event and parameter point.
-using CascadeDecays: lower, precompute, prepare, intensities!, Workspace
+using CascadeDecays: precompute, prepare, intensities!, Workspace
 
 # Trials of the two evaluators for `model` on `events` (tuples of four-vectors).
 function benchmark_lowered(label, model, events)

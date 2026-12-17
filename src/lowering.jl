@@ -374,6 +374,10 @@ chain, one label per propagator in the order of `chain.propagators`. Labelled
 lineshapes are merged if and only if their labels are equal. [`prepare`](@ref)
 throws if merged lineshapes differ.
 
+Continue with [`precompute`](@ref) for the events, [`prepare`](@ref) for the
+parameters and [`intensities!`](@ref) for the result. These companions are not
+exported; see [Repeated evaluation on the same events](@ref lowered_evaluation).
+
 Each vertex must be a [`Vertex`](@ref). Form factors are cached with the events
 unless [`depends_on_parameters`](@ref) returns `true` for them.
 """
@@ -858,11 +862,11 @@ function _check_event(spec, coeffs, cache, event)
 end
 
 """
-    intensity(spec, coeffs, cache, event, work = Workspace(spec))
+    unpolarized_intensity(spec::LoweredModel, coeffs, cache, event, work = Workspace(spec))
 
-Intensity of one cached event. Equals [`unpolarized_intensity`](@ref) up to rounding.
+Intensity of one cached event, equal to `unpolarized_intensity(cascade, point)` up to rounding.
 """
-function intensity(
+function unpolarized_intensity(
         spec::LoweredModel, coeffs::ModelCoefficients, cache::EventCache, event::Integer,
         work::Workspace = Workspace(spec),
     )
@@ -871,11 +875,11 @@ function intensity(
 end
 
 """
-    lowered_amplitude(spec, coeffs, cache, event)
+    amplitude(spec::LoweredModel, coeffs, cache, event)
 
-Helicity amplitude of one cached event, with the axes of [`amplitude`](@ref)`(cascade, point)`.
+Helicity amplitude of one cached event, with the axes of `amplitude(cascade, point)`.
 """
-function lowered_amplitude(
+function amplitude(
         spec::LoweredModel, coeffs::ModelCoefficients, cache::EventCache, event::Integer,
     )
     _check_event(spec, coeffs, cache, event)
